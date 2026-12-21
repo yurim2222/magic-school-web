@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에스텔린</title>
+<style>
+* { box-sizing: border-box }
+body { margin:0; background:#10151d; color:#fff1cf; font:16px system-ui,sans-serif }
+#platform { position:fixed; inset:0; display:grid; place-items:center }
+#ticket { position:relative; width:min(384px,90vw,90dvh); aspect-ratio:1; overflow:hidden; background:#243447; box-shadow:0 0 0 1px #65707b,0 15px 65px #070b1480 }
+#scene { width:100%; height:100%; image-rendering:pixelated }
+#action { position:absolute; inset:auto 0 5%; text-align:center }
+button { background:#ffe6ad; border:2px solid #75422e; box-shadow:0 3px #302735; color:#492b28; padding:.58em 1.6em; font: bold 15px system-ui,sans-serif; cursor:pointer }
+button:focus-visible { outline:3px solid white; outline-offset:3px }
+#notice { margin:0 auto; max-width:92%; background:#192233; color:#ffebc4; font-size:14px }
+#notice:empty { display:none }
+#canvas { width:100vw; height:100dvh; display:block; outline:none }
+html,body { width:100%; height:100%; overflow:hidden }
+#full { position:fixed; z-index:5; right:12px; bottom:12px; padding:6px 10px; font-size:13px; opacity:.85 }
+:fullscreen #ticket { width:min(100vw,100dvh) }
+@media (display-mode: fullscreen) { #ticket { width:min(100vw,100dvh) } }
+</style>
+<canvas id="canvas" tabindex="-1" aria-label="에스텔린 게임"></canvas>
+<main id="platform"><section id="ticket" aria-label="에스텔린행 열차 승강장">
+<canvas id="scene" width="192" height="192" role="img" aria-label="노을 진 승강장에서 주인공이 빨간 기차에 올라탄다"></canvas>
+<div id="action"><button id="depart" hidden>출발하기</button><p id="notice" role="status"></p></div>
+</section></main><button id="full" type="button">전체화면</button>
+<script src="index.js"></script>
+<script src="index.station.js"></script>
+<script>
+const game = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":77840304,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+const depart = document.getElementById('depart');
+const notice = document.getElementById('notice');
+const platform = document.getElementById('platform');
+const canvas = document.getElementById('canvas');
+const full = document.getElementById('full');
+full.hidden = !document.fullscreenEnabled;
+document.addEventListener('fullscreenchange', () => {
+  full.textContent = document.fullscreenElement ? '전체화면 해제' : '전체화면';
+  window.dispatchEvent(new Event('resize'));
+});
+full.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    full.textContent = 'F11로 전체화면';
+  }
+  if (!platform.isConnected) canvas.focus();
+};
+const missing = Engine.getMissingFeatures({threads:false});
+if (missing.length) {
+  notice.textContent = '이 브라우저에서 필요한 기능을 사용할 수 없어요. ' + missing.join(', ');
+} else {
+  playStation(document.getElementById('scene'), () => { depart.hidden = false; });
+}
+depart.onclick = async () => {
+  depart.hidden = true;
+  notice.textContent = '학교로 가는 중…';
+  try {
+    await game.startGame({canvas});
+    platform.remove();
+    canvas.focus();
+  } catch (error) {
+    notice.textContent = '게임을 열지 못했어요. 새로고침해서 다시 시도해 주세요.';
+    console.error(error);
+  }
+};
+</script>
+</html>
+
